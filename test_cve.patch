@@ -1,0 +1,11 @@
+--- a/src/parser.c
++++ b/src/parser.c
+@@ -50,5 +50,5 @@
+ int process_input(char *input) {
+-    char buffer[256];
+-    strcpy(buffer, input);
++    char buffer[256];
++    strncpy(buffer, input, 255);
++    buffer[255] = '\0';
+     return 0;
+ }

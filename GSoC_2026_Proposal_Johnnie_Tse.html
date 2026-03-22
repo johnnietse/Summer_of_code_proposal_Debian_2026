@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>GSoC 2026 Proposal - Attack Of The Clones - Johnnie Tse</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.75;
+            margin: 50px auto;
+            max-width: 900px;
+            color: #2c3e50;
+            padding: 0 30px;
+            font-size: 15px;
+        }
+
+        h1 {
+            color: #D70A53;
+            font-size: 28px;
+            border-bottom: 3px solid #D70A53;
+            padding-bottom: 12px;
+            margin-bottom: 5px;
+        }
+
+        h2 {
+            color: #1a3a5c;
+            font-size: 21px;
+            margin-top: 40px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 6px;
+        }
+
+        h3 {
+            color: #2c3e50;
+            font-size: 17px;
+            margin-top: 25px;
+        }
+
+        h4 {
+            color: #555;
+            font-size: 15px;
+            margin-top: 18px;
+        }
+
+        p {
+            margin: 10px 0;
+        }
+
+        pre {
+            background: #f8f9fa;
+            padding: 16px;
+            border-left: 4px solid #D70A53;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        code {
+            background: #f0f2f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: #D70A53;
+            font-size: 14px;
+        }
+
+        .meta-box {
+            background: linear-gradient(135deg, #f9f9fb 0%, #f0f2f8 100%);
+            padding: 20px 25px;
+            border-radius: 10px;
+            margin-bottom: 35px;
+            border: 1px solid #e0e4ea;
+        }
+
+        .meta-box p {
+            margin: 6px 0;
+        }
+
+        .meta-box strong {
+            min-width: 160px;
+            display: inline-block;
+            color: #1a3a5c;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        th {
+            background: #1a3a5c;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background: #f9f9fb;
+        }
+
+        ul,
+        ol {
+            margin: 8px 0;
+            padding-left: 25px;
+        }
+
+        li {
+            margin: 5px 0;
+        }
+
+        .highlight-box {
+            background: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 14px 18px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+
+        .diagram-box {
+            background: #f0f7ff;
+            border: 1px solid #cce0ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 60px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============================================================ -->
+    <!-- COVER / HEADER -->
+    <!-- ============================================================ -->
+    <h1>Google Summer of Code 2026 &#8212; Proposal</h1>
+    <h2 style="border:none; margin-top:5px; color:#D70A53; font-size:24px;">Attack Of The Clones: Automated Security
+        Patch Duplication Detection</h2>
+
+    <div class="meta-box">
+        <p><strong>Organization:</strong> Debian &mdash; The Universal Operating System</p>
+        <p><strong>Applicant:</strong> Johnnie Tse</p>
+        <p><strong>Project Size:</strong> Large (350 hours)</p>
+        <p><strong>Difficulty Level:</strong> Medium</p>
+        <p><strong>Confirmed Mentor:</strong> Bastien Roucaries (rouca AT debian.org)</p>
+        <p><strong>Confirmed Co-Mentor:</strong> Arnaud Valence (Associate Professor, ESIA Laval, France)</p>
+        <p><strong>Technologies:</strong> Python, Git, re2</p>
+        <p><strong>Topics:</strong> Security, AI, CI/CD</p>
+        <p><strong>Related Research:</strong> <a href="https://hal.science/hal-05334923v1/document">hal-05334923v1</a>
+        </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- PROPOSAL SUMMARY -->
+    <!-- ============================================================ -->
+    <h2>Proposal Summary</h2>
+    <p>
+        Identical copies of vulnerable code embedded across multiple Debian packages create a
+        distribution-wide security risk known as a "clone attack." The current approach to remediation
+        necessitates extensive manual tracking and individual patching of each affected binary, significantly
+        increasing the complexity and overhead of security updates. This project automates the detection of
+        such code duplication by converting Debian security patches into loose <code>re2</code>-compatible
+        regex patterns and scanning the entire Debian source archive via <code>codesearch.debian.net</code>.
+        The result is a proof-of-concept Python toolchain that generates automated "Attack of the Clones"
+        reports for the Debian Security Team, dramatically reducing the time between vulnerability disclosure
+        and complete archive-wide remediation.
+    </p>
+
+    <!-- ============================================================ -->
+    <!-- 1. INTRODUCTION -->
+    <!-- ============================================================ -->
+    <h2>1. Introduction and Problem Statement</h2>
+
+    <h3>1.1 The Clone Attack Problem</h3>
+    <p>
+        Modern software development relies extensively on code reuse. Developers routinely copy utility
+        functions, parsing routines, cryptographic implementations, and protocol handlers from well-known
+        libraries into their own projects. While this practice accelerates development, it introduces a
+        critical security hazard: when a vulnerability is discovered and patched in the original library,
+        every copy of that code scattered across other packages remains vulnerable.
+    </p>
+    <p>
+        This phenomenon is known as the <strong>"clone attack."</strong> In the context of Debian, which
+        maintains over 50,000 source packages in its archive, the attack surface is enormous. A single
+        buffer overflow vulnerability in a widely-copied parsing function could silently affect dozens or
+        even hundreds of packages across the distribution.
+    </p>
+
+    <h3>1.2 Current State of Remediation</h3>
+    <p>
+        When a Common Vulnerabilities and Exposures (CVE) identifier is assigned to a vulnerability,
+        the Debian Security Team issues a Debian Security Advisory (DSA) and applies patches to the
+        affected package. The team tracks vulnerabilities via the
+        <a href="https://security-tracker.debian.org/">Debian Security Tracker</a>, a Git-based
+        repository of text files that cross-references CVEs, package versions, and DSA identifiers.
+    </p>
+    <p>
+        However, the current workflow has a fundamental blind spot: <strong>it only patches the original
+            package where the vulnerability was reported.</strong> If the same vulnerable code has been
+        copy-pasted into 15 other packages by their respective maintainers, those copies remain unpatched
+        and untracked. The Security Team has no systematic way to discover these clones. Manual code
+        auditing is prohibitively expensive at the scale of the Debian archive.
+    </p>
+
+    <h3>1.3 Why This Matters</h3>
+    <p>
+        The consequences of undetected code clones are severe:
+    </p>
+    <ul>
+        <li><strong>Prolonged Exposure:</strong> Users running packages with cloned vulnerable code remain at risk long
+            after the official CVE has been "resolved."</li>
+        <li><strong>False Sense of Security:</strong> System administrators who diligently apply DSA updates believe
+            their systems are patched, unaware that the same vulnerability persists in other installed packages.</li>
+        <li><strong>Compounded Risk:</strong> Attackers who discover that a vulnerability has been patched in one
+            package can systematically search for the same code pattern in other packages, exploiting unpatched clones.
+        </li>
+        <li><strong>Maintenance Overhead:</strong> When clones are eventually discovered (often through a separate
+            incident), each one requires its own security advisory, patch development cycle, and QA process.</li>
+    </ul>
+
+    <h3>1.4 The Opportunity</h3>
+    <p>
+        Debian is uniquely positioned to solve this problem. The <code>codesearch.debian.net</code> service
+        already indexes the full text of every source file in the Debian archive and supports <code>re2</code>
+        regular expression queries. The Debian Security Tracker provides structured metadata about every
+        tracked vulnerability and its associated patches. By building a bridge between these two existing
+        systems, we can automatically detect code clones at archive scale &mdash; something no other Linux
+        distribution currently offers.
+    </p>
+
+    <!-- ============================================================ -->
+    <!-- 2. RELATED WORK -->
+    <!-- ============================================================ -->
+    <h2>2. Related Work and Literature Review</h2>
+
+    <h3>2.1 Academic Research</h3>
+    <p>
+        The related research paper (<a href="https://hal.science/hal-05334923v1/document">hal-05334923v1</a>)
+        provides the academic foundation for this project. It demonstrates that code duplication across
+        executables in Linux distributions is a measurable and significant problem that can be systematically
+        analyzed. The paper establishes methodologies for detecting duplicated code at scale and proposes
+        frameworks for automating the identification of security-relevant clones.
+    </p>
+
+    <h3>2.2 Existing Tools and Approaches</h3>
+    <p>Several tools and services are relevant to understanding the landscape:</p>
+    <ul>
+        <li><strong>Debian Code Search (<code>codesearch.debian.net</code>):</strong> Created by Michael Stapelberg,
+            this service indexes the entire Debian source archive and provides a web interface and API for
+            <code>re2</code> regex searches. It is the core search backend for this project and can return results
+            across all ~50,000 packages.
+        </li>
+        <li><strong>Debian Security Tracker:</strong> A Git-based system maintained by the Debian Security Team.
+            It stores vulnerability data in structured text files (<code>CVE/list</code>, <code>DSA/list</code>)
+            that can be programmatically parsed. Patches are cross-referenced with CVEs and versioned package releases.
+        </li>
+        <li><strong>Software Heritage:</strong> A universal archive of software source code that could serve as
+            a complementary data source for historical clone detection.</li>
+        <li><strong>Clone Detection in Academia:</strong> Tools like CCFinder, Deckard, and SourcererCC have
+            been developed for general-purpose code clone detection. However, these tools are designed for
+            single-project analysis and do not scale to distribution-wide scanning of 50,000+ packages.</li>
+    </ul>
+
+    <h3>2.3 Gap Analysis</h3>
+    <p>
+        No existing tool currently bridges the gap between <strong>security patch metadata</strong> and
+        <strong>archive-wide code search</strong> in an automated pipeline. This project fills that gap
+        by creating a purpose-built tool that:
+    </p>
+    <ol>
+        <li>Understands the structure of unified diffs and security patches.</li>
+        <li>Generates search signatures that are resilient to cosmetic code changes.</li>
+        <li>Interfaces with Debian-specific infrastructure (Security Tracker + Code Search).</li>
+        <li>Produces actionable reports tailored to the Debian Security Team's workflow.</li>
+    </ol>
+
+    <!-- ============================================================ -->
+    <!-- 3. PROPOSED SOLUTION -->
+    <!-- ============================================================ -->
+    <h2>3. Proposed Solution: Architecture and Design</h2>
+
+    <h3>3.1 High-Level Architecture</h3>
+    <p>
+        The solution is a Python-based CLI pipeline that operates in four distinct stages. Each stage
+        is implemented as a standalone module that can be used independently or chained together in
+        an automated workflow.
+    </p>
+
+    <div class="diagram-box">
+        <strong>Pipeline Architecture</strong><br><br>
+        ┌──────────────────────┐<br>
+        │ Debian Security │<br>
+        │ Tracker (CVE/DSA) │<br>
+        └─────────┬────────────┘<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ Stage 1: Ingestion<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+        ┌──────────────────────┐<br>
+        │ Patch Parser │<br>
+        │ (extract_patch.py) │<br>
+        └─────────┬────────────┘<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ Unified diff hunks<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+        ┌──────────────────────┐<br>
+        │ Signature Generator │<br>
+        │ (Loose RE2 Regex) │<br>
+        └─────────┬────────────┘<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ Stage 2: Regex Signature<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+        ┌──────────────────────┐<br>
+        │ Debian Code Search │<br>
+        │ API Client │<br>
+        │ (search_clones.py) │<br>
+        └─────────┬────────────┘<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ Stage 3: Matches (JSON)<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+        ┌──────────────────────┐<br>
+        │ Report Generator │<br>
+        │ (generate_report.py)│<br>
+        └──────────────────────┘<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ Stage 4: Attack of the Clones Report<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+        📄 Markdown Bug Report for Security Team
+    </div>
+
+    <h3>3.2 Stage 1: Patch Ingestion and Parsing</h3>
+    <p>
+        The first stage retrieves and parses security patches from the Debian Security Tracker.
+        The Debian Security Tracker is fundamentally a Git repository containing structured text files.
+        The <code>CVE/list</code> file maps CVE identifiers to package names and fixed versions, while
+        the <code>DSA/list</code> file records Debian Security Advisories.
+    </p>
+    <p>Key operations in this stage:</p>
+    <ul>
+        <li><strong>Patch Retrieval:</strong> Given a CVE identifier or DSA number, the tool resolves the
+            corresponding source package and fetches the associated patch file (unified diff) from the
+            Debian Salsa GitLab instance or the Security Tracker's Git repository.</li>
+        <li><strong>Diff Parsing:</strong> The unified diff is parsed to extract individual "hunks" &mdash;
+            blocks of changed code. Each hunk contains removed lines (prefixed with <code>-</code>), added
+            lines (prefixed with <code>+</code>), and context lines (prefixed with a space).</li>
+        <li><strong>Vulnerable Code Extraction:</strong> The removed lines represent the <em>vulnerable</em>
+            code that existed before the patch was applied. These are the lines we want to search for in
+            other packages, since any package containing these exact lines is likely running the same
+            vulnerable code.</li>
+        <li><strong>Metadata Collection:</strong> The parser also extracts metadata including affected
+            file paths, function names (from hunk headers), and the total number of hunks, which aids
+            in report generation and false-positive filtering.</li>
+    </ul>
+
+    <h3>3.3 Stage 2: Loose Regex Signature Generation</h3>
+    <p>
+        Raw code extracted from a patch cannot be used as-is for searching because cloned code often
+        has minor cosmetic differences: different indentation, variable renaming, extra whitespace,
+        or slightly different numeric constants. The signature generator transforms extracted code
+        into a <strong>loose <code>re2</code> regular expression</strong> that accommodates these variations.
+    </p>
+    <p>The transformation process involves several steps:</p>
+    <ol>
+        <li><strong>Special Character Escaping:</strong> All regex-special characters in the source code
+            (parentheses, brackets, asterisks, etc.) are escaped with backslashes to ensure literal matching.</li>
+        <li><strong>Whitespace Normalization:</strong> All sequences of whitespace (spaces, tabs, newlines)
+            are replaced with <code>\s+</code>, allowing the regex to match code with different formatting,
+            indentation styles (tabs vs. spaces), or line wrapping.</li>
+        <li><strong>Numeric Generalization (Optional):</strong> Literal numeric constants can optionally be
+            replaced with <code>\d+</code> to catch cases where a buffer size or magic number was changed but
+            the vulnerable logic remains identical.</li>
+        <li><strong>String Literal Handling:</strong> Quoted strings can optionally be replaced with
+            <code>"[^"]*"</code> to match variations in error messages or log strings that don't affect
+            the vulnerability semantics.
+        </li>
+        <li><strong>RE2 Compliance:</strong> The final regex is validated against <code>re2</code> syntax
+            constraints. Unlike PCRE, <code>re2</code> does not support backreferences or lookaheads, so the
+            signature must be constructed within these limits to work with <code>codesearch.debian.net</code>.</li>
+    </ol>
+
+    <div class="highlight-box">
+        <strong>Example Transformation:</strong><br>
+        <strong>Original vulnerable code:</strong> <code>strcpy(buffer, input);</code><br>
+        <strong>Generated regex:</strong> <code>strcpy\s*\(\s*buffer\s*,\s*input\s*\)\s*;</code><br>
+        This regex matches <code>strcpy(buffer, input);</code>, <code>strcpy( buffer,  input );</code>,
+        and similar formatting variations.
+    </div>
+
+    <h3>3.4 Stage 3: Archive Scanning via Debian Code Search</h3>
+    <p>
+        The generated regex is submitted to the <code>codesearch.debian.net</code> API (base URL:
+        <code>https://codesearch.debian.net/api/v1</code>) for archive-wide scanning.
+        The API specification is documented in OpenAPI 2.0 format at
+        <code>https://codesearch.debian.net/openapi2.json</code>.
+    </p>
+    <p>Key implementation details:</p>
+    <ul>
+        <li><strong>API Authentication:</strong> Requests are authenticated using a personal API key
+            obtained from <code>https://codesearch.debian.net/apikeys/</code> (requires Salsa login).
+            The key is passed in the <code>x-dcs-apikey</code> HTTP header.</li>
+        <li><strong>Rate Limiting:</strong> The client implements exponential backoff and respects
+            rate-limiting headers to avoid overloading the service. Individual API keys can be throttled
+            independently, so responsible usage is critical for sustained access.</li>
+        <li><strong>Result Pagination:</strong> Large result sets are paginated. The client iterates
+            through all pages to collect the complete set of matching packages and file locations.</li>
+        <li><strong>Result Enrichment:</strong> For each match, the client records the package name,
+            file path, line number, and surrounding context. This information is stored as structured
+            JSON for downstream processing.</li>
+        <li><strong>False Positive Filtering:</strong> The client applies heuristic filters to reduce
+            noise, such as excluding matches in test files, documentation, changelogs, and auto-generated code.</li>
+    </ul>
+
+    <h3>3.5 Stage 4: Report Generation</h3>
+    <p>
+        The final stage aggregates scan results into a structured "Attack of the Clones" bug report
+        formatted for the Debian Security Team. The report is generated as a Markdown document that
+        can be directly attached to a Debian bug report or forwarded to package maintainers.
+    </p>
+    <p>The report includes:</p>
+    <ul>
+        <li><strong>Executive Summary:</strong> The triggering CVE, total number of affected packages,
+            and overall risk assessment.</li>
+        <li><strong>Affected Package Listing:</strong> A deduplicated list of all packages containing
+            the cloned vulnerable code, sorted by severity or download popularity.</li>
+        <li><strong>Detailed Findings:</strong> For each affected package: the exact file path, line
+            number, and code context showing the vulnerable clone.</li>
+        <li><strong>Recommended Actions:</strong> Suggestions for package maintainers, such as switching
+            to the patched library version or applying an equivalent fix.</li>
+        <li><strong>Metadata:</strong> Timestamps, regex used, API query details, and references to
+            the original CVE and DSA for traceability.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <!-- 4. APPLICATION TASKS -->
+    <!-- ============================================================ -->
+    <div class="page-break"></div>
+    <h2>4. Application Task: Proof of Work</h2>
+    <p>
+        As required by the Debian GSoC guidelines, I have completed the mandatory application tasks
+        to demonstrate my ability to execute this project. Each task corresponds to one stage of the
+        proposed pipeline.
+    </p>
+
+    <h3>4.1 Task 1: Extract Patch Metadata from Debian Security Tracker</h3>
+    <p>
+        I wrote <code>extract_patch.py</code>, a script that parses unified diffs and pulls out
+        the removed (vulnerable) lines. It works with both local files and URLs. It can output
+        human-readable text or JSON (<code>--json</code>).
+    </p>
+    <p><strong>Sample Output:</strong></p>
+    <pre>
+$ python extract_patch.py test_cve.patch
+patch: test_cve.patch
+files: src/parser.c
+hunks: 1
+loose: False
+
+  hunk 1 [src/parser.c]
+    -2/+3 lines
+    regex: \s+char\s+buffer\[256\];\s+strcpy\(buffer,\s+input\);
+
+total: 1 signature(s)
+    </pre>
+
+    <h3>4.2 Task 2: Research to Transform Patch to Loosely Code Signature</h3>
+    <p>
+        The regex engine escapes special characters, normalizes whitespace to <code>\s+</code>,
+        and optionally generalizes numbers with the <code>--loose</code> flag. This catches clones
+        that use different buffer sizes but the same vulnerable pattern.
+    </p>
+    <p><strong>Input (vulnerable code from patch):</strong></p>
+    <pre>
+    char buffer[256];
+    strcpy(buffer, input);
+    </pre>
+    <p><strong>Default vs. loose output:</strong></p>
+    <pre>
+Default: char\s+buffer\[256\];\s+strcpy\(buffer,\s+input\);
+--loose: char\s+buffer\[\d+\];\s+strcpy\(buffer,\s+input\);
+    </pre>
+    <p>With <code>--loose</code>, the literal "256" becomes <code>\d+</code>, so it matches
+        <code>buffer[512]</code>, <code>buffer[1024]</code>, etc.
+    </p>
+
+    <h3>4.3 Task 3: Use codesearch.debian.net to Find Code Duplication</h3>
+    <p>
+        I wrote <code>search_clones.py</code> which queries the codesearch API. It retries on
+        429/5xx errors, filters out test files and docs by default, and can save results as JSON
+        (<code>--save out.json</code>).
+    </p>
+    <p><strong>Sample Output:</strong></p>
+    <pre>
+$ python search_clones.py "strcpy\(\s*buffer\s*,\s*input\s*\)\s*;"
+
+found 20 matches across 3 packages:
+
+  [aewm++] 7 match(es)
+    -> src/client.cc:1
+    -> src/events.cc:1
+    -> src/main.cc:1
+    ... +4 more
+
+  [astk] 2 match(es)
+    -> astk.1:1
+    -> get_astk_data.1:1
+
+  [auto-multiple-choice] 8 match(es)
+    -> doc/Doxyfile.in:1
+    ... +7 more
+    </pre>
+
+    <h3>4.4 Task 4: Write Report About Attack of Clone Found</h3>
+    <p>
+        <code>generate_report.py</code> takes the JSON results and produces a markdown bug report with
+        severity rating, a package table, detailed findings, and recommended actions for maintainers.
+    </p>
+    <p><strong>Sample Generated Report:</strong></p>
+    <pre>
+# Attack of the Clones: Bug Report
+
+**Date:** 2026-03-22 04:21 UTC
+**Severity:** LOW
+**CVE:** CVE-2023-MOCK
+
+## Summary
+Code from CVE-2023-MOCK was found duplicated in 2 package(s) (2 total hits).
+
+| | |
+|---|---|
+| Total hits | 2 |
+| Packages affected | 2 |
+| Severity | LOW |
+
+## Packages
+| # | Package | Hits | File |
+|---|---------|------|------|
+| 1 | legacy-app | 1 | src/main.c |
+| 2 | vulnerable-lib | 1 | lib/parse.c |
+
+## What to do
+1. Verify each match is actually a clone
+2. Port the fix from CVE-2023-MOCK
+3. If code was vendored from a lib, switch to the lib
+4. Open a debian bug for each affected package
+
+---
+*auto-generated by attack-of-the-clones tool*
+    </pre>
+
+    <!-- ============================================================ -->
+    <!-- 5. DETAILED TIMELINE -->
+    <!-- ============================================================ -->
+    <div class="page-break"></div>
+    <h2>5. Detailed Timeline (350 Hours &mdash; Large)</h2>
+    <p>
+        The following timeline distributes the 350 hours across the GSoC program period. Each phase
+        includes specific milestones and deliverables. I have accounted for my academic schedule and
+        any potential exam periods and can commit an average of 25 hours per week during the coding period.
+    </p>
+
+    <table>
+        <tr>
+            <th>Period</th>
+            <th>Duration</th>
+            <th>Hours</th>
+            <th>Activities &amp; Milestones</th>
+        </tr>
+        <tr>
+            <td><strong>Community Bonding</strong></td>
+            <td>May 1 &ndash; May 25</td>
+            <td>~25</td>
+            <td>
+                &bull; Introduce myself to mentors (Bastien Roucaries, Arnaud Valence) and the Debian Security Team<br>
+                &bull; Thorough study of the hal-05334923v1 research paper<br>
+                &bull; Deep dive into the Debian Security Tracker Git repository structure<br>
+                &bull; Explore codesearch.debian.net API endpoints and rate limits<br>
+                &bull; Set up development environment, CI/CD pipeline for the project<br>
+                &bull; Agree on coding standards, review processes, and communication cadence with mentors
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Phase 1:<br>Ingestion &amp; Parsing</strong></td>
+            <td>May 26 &ndash; Jun 22<br>(Weeks 1-4)</td>
+            <td>~100</td>
+            <td>
+                &bull; <strong>Week 1:</strong> Build robust Security Tracker parser. Handle CVE/list and DSA/list
+                formats. Write unit tests for edge cases (multi-hunk patches, binary patches, renamed files)<br>
+                &bull; <strong>Week 2:</strong> Implement patch retrieval from Salsa GitLab API and direct URLs.
+                Standardize patch annotation formats (Git diffs, Quilt series, dpatch)<br>
+                &bull; <strong>Week 3:</strong> Design and implement the internal data model for representing patches,
+                hunks, and code blocks. Add support for multi-file patches<br>
+                &bull; <strong>Week 4:</strong> Write comprehensive integration tests using 10+ real historical CVE
+                patches. Handle encoding issues, UTF-8 sources, and binary file detection<br>
+                &bull; <strong>Milestone:</strong> Parser successfully extracts metadata and vulnerable code blocks from
+                any Debian security patch
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Phase 2:<br>Signature Generation</strong></td>
+            <td>Jun 23 &ndash; Jul 20<br>(Weeks 5-8)</td>
+            <td>~100</td>
+            <td>
+                &bull; <strong>Week 5:</strong> Implement core regex transformation engine. Handle C, C++, Python, and
+                Perl source code patterns<br>
+                &bull; <strong>Week 6:</strong> Implement configurable looseness levels (strict, moderate, loose). Add
+                numeric and string literal wildcarding. Validate all output against re2 syntax<br>
+                &bull; <strong>Week 7:</strong> Optimize regex length to avoid API timeouts. Implement hunk splitting
+                for large patches. Add context-aware signature trimming to focus on the most vulnerability-specific
+                lines<br>
+                &bull; <strong>Week 8:</strong> Benchmark regex quality: test generated signatures against known clones
+                and measure precision/recall. Document regex strategies and limitations<br>
+                &bull; <strong>Milestone:</strong> Working pipeline from security patch to validated re2 regex signature
+            </td>
+        </tr>
+        <tr>
+            <td colspan="4" style="background:#fff8e1; text-align:center; font-weight:600;">
+                &#x1F4CB; Mid-Term Evaluation &mdash; Deliver working pipeline (Stages 1 + 2)
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Phase 3:<br>Scanning &amp; Integration</strong></td>
+            <td>Jul 21 &ndash; Aug 17<br>(Weeks 9-12)</td>
+            <td>~80</td>
+            <td>
+                &bull; <strong>Week 9:</strong> Build the codesearch.debian.net API client. Implement authentication,
+                pagination, and structured JSON result collection<br>
+                &bull; <strong>Week 10:</strong> Implement rate limiting with exponential backoff. Add concurrent query
+                support for multi-hunk patches. Handle API error codes gracefully<br>
+                &bull; <strong>Week 11:</strong> Build false-positive filtering heuristics: exclude test suites,
+                documentation, changelogs, and auto-generated files from results. Implement package popularity
+                weighting<br>
+                &bull; <strong>Week 12:</strong> End-to-end integration testing: run the full pipeline against 5 recent
+                real DSAs and validate results manually with mentors<br>
+                &bull; <strong>Milestone:</strong> Complete pipeline producing raw clone detection results
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Phase 4:<br>Reporting &amp; Polish</strong></td>
+            <td>Aug 18 &ndash; Sep 7<br>(Weeks 13-16)</td>
+            <td>~45</td>
+            <td>
+                &bull; <strong>Week 13:</strong> Implement the Markdown report generator with templating (Jinja2).
+                Design the report format in consultation with the Security Team<br>
+                &bull; <strong>Week 14:</strong> Add batch processing: ability to scan multiple CVEs in a single run.
+                Implement caching to avoid redundant API queries<br>
+                &bull; <strong>Week 15:</strong> Write comprehensive documentation: README, API reference, contributor
+                guide, and deployment instructions<br>
+                &bull; <strong>Week 16:</strong> Final code cleanup, docstrings, type hints. Run full archive scan as
+                final demonstration. Prepare project retrospective<br>
+                &bull; <strong>Milestone:</strong> Production-ready proof-of-concept delivered to mentors
+            </td>
+        </tr>
+        <tr>
+            <td colspan="4" style="background:#fff8e1; text-align:center; font-weight:600;">
+                &#x1F3C1; Final Evaluation &mdash; Submit final code, documentation, and project retrospective
+            </td>
+        </tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <!-- 6. DELIVERABLES -->
+    <!-- ============================================================ -->
+    <h2>6. Deliverables Summary</h2>
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Deliverable</th>
+            <th>Description</th>
+            <th>Target Phase</th>
+        </tr>
+        <tr>
+            <td>D1</td>
+            <td>Patch Extraction Module</td>
+            <td>CLI tool parsing unified diffs from the Security Tracker, Salsa, and local files. Outputs structured
+                JSON metadata.</td>
+            <td>Phase 1</td>
+        </tr>
+        <tr>
+            <td>D2</td>
+            <td>Regex Translation Engine</td>
+            <td>Transforms vulnerable code blocks into configurable-looseness re2 regex signatures. Full re2 validation.
+            </td>
+            <td>Phase 2</td>
+        </tr>
+        <tr>
+            <td>D3</td>
+            <td>CodeSearch API Client</td>
+            <td>Authenticated Python client for codesearch.debian.net with pagination, rate limiting, and JSON output.
+            </td>
+            <td>Phase 3</td>
+        </tr>
+        <tr>
+            <td>D4</td>
+            <td>Clone Report Generator</td>
+            <td>Jinja2-based templating engine producing Markdown bug reports for the Debian Security Team.</td>
+            <td>Phase 4</td>
+        </tr>
+        <tr>
+            <td>D5</td>
+            <td>Documentation Suite</td>
+            <td>README, API reference, contributor guide, deployment instructions, and regex strategy guide.</td>
+            <td>Phase 4</td>
+        </tr>
+        <tr>
+            <td>D6</td>
+            <td>Test Suite</td>
+            <td>Unit tests, integration tests, and benchmark suite using real historical CVE patches.</td>
+            <td>All Phases</td>
+        </tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <!-- 7. TECHNICAL CHALLENGES -->
+    <!-- ============================================================ -->
+    <h2>7. Technical Challenges and Risk Mitigation</h2>
+
+    <h3>7.1 Regex Precision vs. Recall</h3>
+    <p>
+        Too-strict regexes will miss clones with minor formatting differences (false negatives).
+        Too-loose regexes will match unrelated code (false positives). The solution is a configurable
+        looseness parameter that allows the user to tune the trade-off. I will implement three preset
+        levels (strict, moderate, loose) and allow fine-grained control over individual transformations
+        (whitespace, numerics, strings).
+    </p>
+
+    <h3>7.2 API Rate Limiting</h3>
+    <p>
+        The <code>codesearch.debian.net</code> API throttles requests per API key. For large-scale scans
+        (e.g., processing all CVEs from a given year), the client must implement intelligent queuing
+        with exponential backoff. I will implement local caching of results to avoid redundant queries
+        and provide a <code>--dry-run</code> mode for testing without API calls.
+    </p>
+
+    <h3>7.3 Regex Complexity Limits</h3>
+    <p>
+        <code>re2</code> imposes limits on regex complexity to guarantee linear-time matching. Very large
+        patches may produce regexes that exceed these limits. The mitigation strategy is to split large
+        patches into smaller, independent sub-signatures and query them separately.
+    </p>
+
+    <h3>7.4 Patch Format Variability</h3>
+    <p>
+        Debian packages use several patch systems: raw Git diffs, Quilt series, dpatch, and custom
+        formats. The parser must handle all of these. I will start with Git unified diffs (the most
+        common format) and progressively add support for other formats during Phase 1.
+    </p>
+
+    <h3>7.5 False Positive Management</h3>
+    <p>
+        Common code patterns (e.g., <code>return NULL;</code>) will match thousands of packages. The
+        false positive filter will use multiple heuristics: minimum code complexity thresholds, exclusion
+        of common idioms, and contextual analysis of surrounding code to assess whether a match is
+        genuinely a clone of the vulnerable code rather than a coincidental pattern match.
+    </p>
+
+    <!-- ============================================================ -->
+    <!-- 8. BACKGROUND -->
+    <!-- ============================================================ -->
+    <div class="page-break"></div>
+    <h2>8. About Me: Background and Skills</h2>
+
+    <h3>8.1 Technical Skills</h3>
+    <ul>
+        <li><strong>Python:</strong> Extensive experience building CLI tools, API clients, and data processing
+            pipelines. Comfortable with <code>urllib</code>, <code>argparse</code>, <code>re</code>, <code>json</code>,
+            and testing frameworks (<code>pytest</code>).</li>
+        <li><strong>C/C++:</strong> Strong understanding of systems programming, memory management, and common
+            vulnerability patterns (buffer overflows, use-after-free, format string bugs).</li>
+        <li><strong>Rust:</strong> Familiar with traits, ownership patterns, and the Rust ecosystem.</li>
+        <li><strong>Git:</strong> Proficient with Git internals, branch management, rebasing, and working with
+            large-scale Git repositories.</li>
+        <li><strong>CI/CD:</strong> Experience with GitLab CI/CD pipelines, automated testing, and deployment workflows.
+        </li>
+        <li><strong>Regular Expressions:</strong> Strong command of regex syntax including PCRE and re2 dialects.</li>
+    </ul>
+
+    <h3>8.2 Open Source Contributions</h3>
+    <p>
+        I have a proven track record of contributing to complex, large-scale open-source projects:
+    </p>
+    <ul>
+        <li><strong>Kubernetes (kubernetes-sigs/lws):</strong> Resolved a DPANIC crash regression in
+            LeaderWorkerSet, working with Go, Kubernetes internals, and the SIG community review process.</li>
+        <li><strong>Kubernetes (kubernetes-sigs/kubespray):</strong> Fixed a node-scheduling regression
+            and implemented a cgroup v1 precheck for Kubernetes 1.35 compatibility. Contributed Ansible-based
+            verification logic for pre-installation checks.</li>
+        <li><strong>Apache Airflow:</strong> Contributed as a core and AWS provider contributor to this
+            top-20 open-source project. Shipped critical updates to the AWS Lambda and Batch Executors.
+            Participated in development calls with maintainers.</li>
+    </ul>
+
+    <h3>8.3 Relevant Coursework and Projects</h3>
+    <ul>
+        <li><strong>ELEC 498 Capstone:</strong> Developed a PID-controlled power optimization system for
+            MPI workloads using RAPL energy monitoring, perf counters, and DVFS actuation. Demonstrated
+            measurable energy savings with minimal runtime overhead across multiple MPI configurations.</li>
+        <li><strong>Signal Processing (ELEC 472):</strong> Hands-on experience with data analysis,
+            Principal Component Analysis, and automated report generation in Python.</li>
+    </ul>
+
+    <h3>8.4 Motivation</h3>
+    <p>
+        I am deeply motivated by the intersection of security and automation. The idea that a single
+        undetected code clone can undermine an entire distribution's security posture is both concerning
+        and fascinating. I believe that the Debian project's existing infrastructure (Security Tracker +
+        Code Search) provides a unique opportunity to build a tool that could genuinely improve the
+        security of millions of Debian installations worldwide. I am excited to work with the mentors
+        on this project and to contribute a meaningful tool to the Debian ecosystem.
+    </p>
+
+    <!-- ============================================================ -->
+    <!-- 9. COMMUNICATION -->
+    <!-- ============================================================ -->
+    <h2>9. Communication Plan</h2>
+    <ul>
+        <li><strong>Daily:</strong> Push code commits to Salsa GitLab with descriptive commit messages.</li>
+        <li><strong>Weekly:</strong> Written progress report to mentors via email, summarizing completed work,
+            challenges encountered, and planned next steps.</li>
+        <li><strong>Bi-weekly:</strong> Video call with mentors for design discussions and feedback.</li>
+        <li><strong>As needed:</strong> IRC/Matrix on <code>#debian-outreach</code> (OFTC) for quick questions
+            and community engagement.</li>
+        <li><strong>Mailing list:</strong> Regular updates to <code>debian-outreach@lists.debian.org</code>
+            at major milestones.</li>
+    </ul>
+    <p>
+        I am located in the Eastern Time zone (UTC-4) and am flexible with scheduling calls to
+        accommodate my mentors' availability. I commit to responding to mentor feedback within 24 hours.
+    </p>
+
+    <!-- ============================================================ -->
+    <!-- 10. POST-GSOC -->
+    <!-- ============================================================ -->
+    <h2>10. Post-GSoC Plans</h2>
+    <p>
+        After the GSoC program concludes, I intend to continue maintaining and improving this tool as
+        a long-term contribution to the Debian project. Specific post-GSoC goals include:
+    </p>
+    <ul>
+        <li><strong>Integration with Debian CI:</strong> Automate clone detection as part of the Debian
+            package upload pipeline, so every new security patch automatically triggers an archive-wide
+            clone scan.</li>
+        <li><strong>AI-Enhanced Signatures:</strong> Explore using machine learning models (e.g., code
+            embeddings via Code2Vec or CodeBERT) to generate semantic signatures that can detect functionally
+            equivalent clones even when the code has been significantly refactored.</li>
+        <li><strong>Upstream Adoption:</strong> Work with other Linux distributions (Ubuntu, Fedora) to
+            adapt the tool for their archive infrastructure.</li>
+        <li><strong>Packaging:</strong> Package the tool itself as a Debian package for easy installation
+            and deployment by the Security Team.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <!-- 11. REFERENCES -->
+    <!-- ============================================================ -->
+    <h2>11. References</h2>
+    <ol>
+        <li>Roucaries, B. &amp; Valence, A. &mdash; "Attack of the Clones" research paper, HAL Archives.
+            <a href="https://hal.science/hal-05334923v1/document">hal-05334923v1</a>
+        </li>
+        <li>Debian Security Tracker. <a
+                href="https://security-tracker.debian.org/">https://security-tracker.debian.org/</a></li>
+        <li>Debian Code Search. <a href="https://codesearch.debian.net/">https://codesearch.debian.net/</a></li>
+        <li>Debian Code Search API (OpenAPI 2.0). <a
+                href="https://codesearch.debian.net/openapi2.json">https://codesearch.debian.net/openapi2.json</a></li>
+        <li>RE2 Regular Expression Syntax. <a
+                href="https://github.com/google/re2/wiki/Syntax">https://github.com/google/re2/wiki/Syntax</a></li>
+        <li>Google Summer of Code 2026 Rules. <a
+                href="https://summerofcode.withgoogle.com/rules/">https://summerofcode.withgoogle.com/rules/</a></li>
+        <li>Debian Wiki &mdash; Summer of Code 2026. <a
+                href="https://wiki.debian.org/SummerOfCode2026">https://wiki.debian.org/SummerOfCode2026</a></li>
+    </ol>
+
+    <!-- ============================================================ -->
+    <!-- FOOTER -->
+    <!-- ============================================================ -->
+    <div class="footer">
+        <p>Google Summer of Code 2026 &mdash; Debian &mdash; Johnnie Tse</p>
+        <p>Proposal submitted March 2026</p>
+    </div>
+
+</body>
+
+</html>

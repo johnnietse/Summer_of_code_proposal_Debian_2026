@@ -1,0 +1,4 @@
+[
+  {"package": "legacy-app", "path": "src/main.c", "line": 105, "context": "strcpy(buffer, input);"},
+  {"package": "vulnerable-lib", "path": "lib/parse.c", "line": 42, "context": "    strcpy( buffer, input);"}
+]
